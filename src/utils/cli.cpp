@@ -4,7 +4,7 @@
 
 using namespace std;
 
-void go_to_xy(int x, int y){
+void goToXY(int x, int y){
     HANDLE hCon = GetStdHandle(STD_OUTPUT_HANDLE);
     COORD dwPos;
     
@@ -12,6 +12,11 @@ void go_to_xy(int x, int y){
     dwPos.Y = static_cast<SHORT>(y);
 
     SetConsoleCursorPosition(hCon, dwPos);
+}
+
+void showOptions(){
+    goToXY(2, 28);
+    cout << "\033[7;32m Hola mundo \033[0m \033[32m Hola mundo";
 }
 
 void clean(){

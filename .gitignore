@@ -1,1 +1,4 @@
-main.exe
+db/company.sqlite3
+bin/*
+build/*
+libs/*
