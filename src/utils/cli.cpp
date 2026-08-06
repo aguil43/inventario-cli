@@ -16,8 +16,15 @@ void goToXY(int x, int y){
 
 void showOptions(){
     goToXY(2, 28);
-    cout << "\033[7;32m Hola mundo \033[0m \033[32m Hola mundo";
+    cout << "\033[7;32m F1 \033[0m \033[32m Registrar    ";
+    cout << "\033[7;32m F2 \033[0m \033[32m Modificar    ";
+    cout << "\033[7;32m F3 \033[0m \033[32m Buscar            ";
+    cout << "\033[7;32m F5 \033[0m \033[32m Equipos     ";
+    cout << "\033[7;32m F5 \033[0m \033[32m Usuarios     ";
+    cout << "\033[7;32m ESC \033[0m \033[32m Salir     ";
 }
+
+
 
 void clean(){
     system("cls");
