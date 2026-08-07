@@ -6,16 +6,16 @@ using namespace std;
 
 sqlite3* db;
 
-int makeConnection(){
-    int exit = sqlite3_open("db/company.sqlite3", &db);
+string makeConnection(){
+    int exit = sqlite3_open("../db/company.sqlite3", &db);
+    string res;
 
     if(exit){
-        cerr << "Error al abir la base de datos: " << sqlite3_errmsg(db) << endl;
-        return (1);
+        res = sqlite3_errmsg(db) + string(": Error al abir la base de datos");
     }else{
-        cout << "Base de datps abierta correctamente" << endl;
+        res = "Base de datos abierta correctamente";
     }
 
     sqlite3_close(db);
-    return(0);
+    return res;
 }

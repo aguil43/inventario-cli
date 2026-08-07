@@ -9,6 +9,7 @@ using namespace std;
 // Constantes de la posicion que va a tomar el input donde escribe el usuarios
 CONST int X_INPUT = 2;
 CONST int Y_INPUT = 27;
+int pos = 1;
 
 string input;
 bool exitSignal = false;
@@ -24,7 +25,8 @@ int main(){
 
     while(!exitSignal){
         if(commandEnded){
-            clean();
+            cleanWriteZone();
+            pos = showRes(pos-2, "> " + input) + 1;
             input.clear();
             commandEnded = false;
             showInput();
@@ -35,7 +37,6 @@ int main(){
         }
     }
 
-    clean();
     return 0;
 }
 
@@ -53,7 +54,9 @@ bool readPressedKeys(){
     if(_kbhit()){
         char key = _getch();
         if(key == 27){
+            cleanWriteZone();
             exitSignal = true;
+            pos = showRes(pos, "Exiting...");
         }else if(key == 13){
             cout << "\n";
             commandEnded = true;
@@ -75,8 +78,9 @@ void inputProcessor(){
     cout << input;
 
     if(input == "db"){
-        makeConnection();
+        pos = showRes(pos+1, makeConnection());
     }else if(input == "exit"){
+        pos = showRes(pos, "Exiting...");
         exitSignal = true;
     }
 }

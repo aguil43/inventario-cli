@@ -24,8 +24,19 @@ void showOptions(){
     cout << "\033[7;32m ESC \033[0m \033[32m Salir     ";
 }
 
-
+int showRes(int pos, string msg){
+    goToXY(2, pos);
+    cout << msg << endl;
+    return pos + 1;
+}
 
 void clean(){
     system("cls");
+}
+
+void cleanWriteZone(){
+    goToXY(2, 27);
+    cout << "\033[K";
+    goToXY(0, 28);
+    cout << "\033[K";
 }
