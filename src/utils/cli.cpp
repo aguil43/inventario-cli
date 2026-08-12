@@ -1,6 +1,8 @@
 #include "../../include/cli.h"
 #include <iostream>
 #include <Windows.h>
+#include <vector>
+#include <conio.h>
 
 using namespace std;
 
@@ -39,4 +41,32 @@ void cleanWriteZone(){
     cout << "\033[K";
     goToXY(0, 28);
     cout << "\033[K";
+}
+
+vector<string> readPassword(){
+    string res;
+    string hidden;
+    bool isEnded = false;
+
+    cout << "Password > ";
+
+    while(!isEnded){
+        if(_kbhit()){
+            char key = _getch();
+            if(key == 8){
+                if(!res.empty()){
+                    res.pop_back();
+                    cout << "\b \b";
+                    hidden.pop_back();
+                }
+            }else if(key == 13){
+                isEnded = true;
+            }else{
+                res += key;
+                hidden += "*";
+                cout << "*";
+            }
+        }
+    }
+    return {res, hidden};
 }

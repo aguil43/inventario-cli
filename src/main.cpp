@@ -1,6 +1,7 @@
 #include <iostream>
 #include <windows.h>
 #include <conio.h>
+#include <vector>
 #include "../include/cli.h"
 #include "../include/db.h"
 
@@ -10,8 +11,10 @@ using namespace std;
 CONST int X_INPUT = 2;
 CONST int Y_INPUT = 27;
 int pos = 1;
+string password;
 
 string input;
+bool registrySelected = false; // Falso para modificar equipos, verdadero para usuarios
 bool exitSignal = false;
 bool commandEnded = false;
 
@@ -58,13 +61,22 @@ bool readPressedKeys(){
             exitSignal = true;
             pos = showRes(pos, "Exiting...");
         }else if(key == 13){
-            cout << "\n";
+            //cout << "\n";
             commandEnded = true;
             return true;
         }else if(key == 8){
             if(!input.empty()){
                 input.pop_back();
                 cout << "\b \b";
+            }
+        }else if(key == 0 || key == 224){
+            int func = _getch();
+            if(func == 62){
+                registrySelected = false; // Equipos seleccionados
+                pos = showRes(pos, "Devices selected");
+            }else if(func == 63){
+                registrySelected = true; // Usuarios seleccionados
+                pos = showRes(pos, "Users selected");
             }
         }else{
             input += key;
@@ -75,12 +87,47 @@ bool readPressedKeys(){
 }
 
 void inputProcessor(){
-    cout << input;
 
     if(input == "db"){
         pos = showRes(pos+1, makeConnection());
     }else if(input == "exit"){
         pos = showRes(pos, "Exiting...");
         exitSignal = true;
+    }else if(input == "user"){
+        pos = showRes(pos, []() -> string{
+            goToXY(2, pos);
+            vector<string> passwd = readPassword();
+            password = passwd[0];  
+            return "Passwd > " + passwd[1];
+        }());
     }
 }
+
+// Commands with flags
+// sintaxis: [command] {flag} (info) {flag} (info)
+/*
+* Command: users
+* flags:
+*       -add: add user in the system (one param after flag)
+*           users -add {username}
+*       -search: search user using her username (one param after flag)
+*           users -search {username}
+*       -remove: remove user name using her username (one param after flag)
+*           users -remove {username}
+*       -change: change info of an user (two possible params after flag)
+*           users -change {username} {* or x (to select change or no change password)}
+*               - * to change pasword
+*               - x don't change password
+*       -list: list all users in the system (whitout params after flag)
+*           users -list
+*       - ?: show help for this flag
+*           users -?
+*
+* Command: device
+* flags:
+*       -add
+*       -search
+*       -change
+*       -remove
+*       - ?
+*/
