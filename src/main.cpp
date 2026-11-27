@@ -1,133 +1,120 @@
-#include <iostream>
-#include <windows.h>
-#include <conio.h>
-#include <vector>
 #include "../include/cli.h"
+#include "../include/commands.h"
 #include "../include/db.h"
+
+#include <windows.h>
+#include <iostream>
+#include <string>
+#include <vector>
 
 using namespace std;
 
-// Constantes de la posicion que va a tomar el input donde escribe el usuarios
-CONST int X_INPUT = 2;
-CONST int Y_INPUT = 27;
-int pos = 1;
-string password;
+int main(int argc, char* argv[]) {
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
 
-string input;
-bool registrySelected = false; // Falso para modificar equipos, verdadero para usuarios
-bool exitSignal = false;
-bool commandEnded = false;
+    Database db;
+    DbResult openRes = db.open();
 
-void showInput();
-void inputProcessor();
-bool readPressedKeys();
+    // One-shot non-interactive CLI mode when arguments are passed
+    if (argc > 1) {
+        if (!openRes.ok) {
+            cerr << "[ERROR] " << openRes.message << "\n";
+            return 1;
+        }
+        TerminalUI ui;
+        CommandController controller(db, ui);
+        vector<string> args;
+        for (int i = 1; i < argc; ++i) {
+            args.emplace_back(argv[i]);
+        }
+        return controller.executeOneShot(args);
+    }
 
-int main(){
-    clean();
-    showInput();
+    // Interactive TUI mode
+    TerminalUI ui;
+    ui.init();
+    ui.setDbStatus(openRes.ok, db.getPath());
 
-    while(!exitSignal){
-        if(commandEnded){
-            cleanWriteZone();
-            pos = showRes(pos-2, "> " + input) + 1;
-            input.clear();
-            commandEnded = false;
-            showInput();
+    if (openRes.ok) {
+        ui.appendSuccess(openRes.message);
+        InventoryStats s = db.getStats();
+        ui.appendInfo("Resumen: " + to_string(s.totalDevices) + " equipos, " +
+                      to_string(s.totalUsers) + " usuarios, " +
+                      to_string(s.totalDepartments) + " departamentos.");
+    } else {
+        ui.appendError(openRes.message);
+    }
+    ui.appendInfo("Escribe 'help' para ver comandos o usa F1-F6 para gestionar registros.");
+
+    CommandController controller(db, ui);
+    string inputBuffer;
+    bool running = true;
+
+    ui.render(inputBuffer);
+
+    while (running) {
+        KeyAction action = ui.readCommandStep(inputBuffer);
+        if (action == KeyAction::None) {
+            continue;
         }
 
-        if(readPressedKeys()){
-            inputProcessor();
+        switch (action) {
+            case KeyAction::Exit:
+                running = false;
+                break;
+
+            case KeyAction::Submit: {
+                string submitted = inputBuffer;
+                inputBuffer.clear();
+                if (!submitted.empty()) {
+                    ui.appendLine("\033[90m> " + submitted + "\033[0m");
+                    running = controller.executeLine(submitted);
+                }
+                if (running) {
+                    ui.render(inputBuffer);
+                }
+                break;
+            }
+
+            case KeyAction::F1_Add:
+                controller.interactiveAdd(ui.getEntity());
+                ui.render(inputBuffer);
+                break;
+
+            case KeyAction::F2_Edit:
+                controller.interactiveEdit(ui.getEntity());
+                ui.render(inputBuffer);
+                break;
+
+            case KeyAction::F3_Search:
+                controller.interactiveSearch(ui.getEntity());
+                ui.render(inputBuffer);
+                break;
+
+            case KeyAction::F4_Devices:
+                ui.setEntity(ActiveEntity::Devices);
+                ui.appendInfo("Entidad activa: Equipos (F1 Registrar, F2 Modificar, F3 Buscar)");
+                ui.render(inputBuffer);
+                break;
+
+            case KeyAction::F5_Users:
+                ui.setEntity(ActiveEntity::Users);
+                ui.appendInfo("Entidad activa: Usuarios (F1 Registrar, F2 Modificar, F3 Buscar)");
+                ui.render(inputBuffer);
+                break;
+
+            case KeyAction::F6_Departments:
+                ui.setEntity(ActiveEntity::Departments);
+                ui.appendInfo("Entidad activa: Departamentos (F1 Registrar, F2 Modificar, F3 Buscar)");
+                ui.render(inputBuffer);
+                break;
+
+            case KeyAction::None:
+                break;
         }
     }
 
+    cout << "\033[2J\033[H" << flush;
     return 0;
 }
-
-// FIXME: Hacer que al hacer enter no se desplace hacia arriba los comandos y el input siga apareciendo en la posicion inferior
-void showInput(){
-    showOptions();
-    goToXY(X_INPUT, Y_INPUT);
-
-
-    cout << ">  ";
-}
-
-bool readPressedKeys(){
-
-    if(_kbhit()){
-        char key = _getch();
-        if(key == 27){
-            cleanWriteZone();
-            exitSignal = true;
-            pos = showRes(pos, "Exiting...");
-        }else if(key == 13){
-            //cout << "\n";
-            commandEnded = true;
-            return true;
-        }else if(key == 8){
-            if(!input.empty()){
-                input.pop_back();
-                cout << "\b \b";
-            }
-        }else if(key == 0 || key == 224){
-            int func = _getch();
-            if(func == 62){
-                registrySelected = false; // Equipos seleccionados
-                pos = showRes(pos, "Devices selected");
-            }else if(func == 63){
-                registrySelected = true; // Usuarios seleccionados
-                pos = showRes(pos, "Users selected");
-            }
-        }else{
-            input += key;
-            cout << key;
-        }
-    }
-    return false;
-}
-
-void inputProcessor(){
-
-    if(input == "db"){
-        pos = showRes(pos+1, makeConnection());
-    }else if(input == "exit"){
-        pos = showRes(pos, "Exiting...");
-        exitSignal = true;
-    }else if(input == "user"){
-        pos = showRes(pos, []() -> string{
-            goToXY(2, pos);
-            vector<string> passwd = readPassword();
-            password = passwd[0];  
-            return "Passwd > " + passwd[1];
-        }());
-    }
-}
-
-// Commands with flags
-// sintaxis: [command] {flag} (info) {flag} (info)
-/*
-* Command: users
-* flags:
-*       -add: add user in the system (one param after flag)
-*           users -add {username}
-*       -search: search user using her username (one param after flag)
-*           users -search {username}
-*       -remove: remove user name using her username (one param after flag)
-*           users -remove {username}
-*       -change: change info of an user (two possible params after flag)
-*           users -change {username} {* or x (to select change or no change password)}
-*               - * to change pasword
-*               - x don't change password
-*       -list: list all users in the system (whitout params after flag)
-*           users -list
-*       - ?: show help for this flag
-*           users -?
-*
-* Command: device
-* flags:
-*       -add
-*       -search
-*       -change
-*       -remove
-*       - ?
-*/
